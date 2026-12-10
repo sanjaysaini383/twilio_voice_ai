@@ -4,7 +4,7 @@
 
 Pushback is a phone line. You call it, say which conversation you're dreading (a raise, a rent increase, a furious customer, a sceptical investor, your mum), and a counterpart picks up in their own voice and pushes back. They notice when you hesitate, ramble or interrupt. Press `#` and a coach cuts in with one specific observation and one line to try. Press `*` and the manager hands you to the CFO. Say "call me back in two minutes" and the line rings you for round two. When you hang up, a scorecard arrives by text. Next time you call, it remembers you.
 
-Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/), Track 2 (The Voice-First NPC), on Twilio ConversationRelay and Claude.
+Built for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/), Track 2 (The Voice-First NPC), on Twilio ConversationRelay with a pluggable LLM (Claude, or any OpenAI-compatible provider such as Groq or Gemini).
 
 ## Try it in 90 seconds
 
@@ -74,9 +74,23 @@ The full write-up, including the barge-in algorithm, the tool table, the state s
 ### Prerequisites
 
 - Node.js 22.13 or newer (SQLite ships with Node, so there is no native build).
-- A Twilio account with a voice-capable phone number. In the Twilio Console, go to **Voice → Settings → Privacy & Security** and accept the *Predictive and Generative AI/ML Features Addendum*; ConversationRelay will not connect until you do.
-- An Anthropic API key.
+- A Twilio account with a voice-capable phone number. In the Twilio Console, go to **Voice → Settings → Privacy & Security** and accept the *Predictive and Generative AI/ML Features Addendum*; ConversationRelay will not connect until you do. ConversationRelay is not available on free trial accounts; the hackathon offers a Twilio credit code to registered participants.
+- One model provider (see *Pick your model* below). An Anthropic key is one option, not a requirement.
 - A public HTTPS/WSS tunnel for local development, e.g. [ngrok](https://ngrok.com).
+
+### Pick your model
+
+The hackathon rule is "Twilio handles the voice, you bring the LLM", and Pushback ships two engines behind one interface (`src/ai/engine.ts`). Set exactly one in `.env`:
+
+| Option | Set | Notes |
+|---|---|---|
+| **Groq** (free tier, fastest) | `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_API_KEY=gsk_…`, `LLM_MODEL=llama-3.3-70b-versatile` | Key from [console.groq.com/keys](https://console.groq.com/keys). Tool calling and JSON mode supported. Best choice if you have no Anthropic account. |
+| **Google Gemini** (free tier) | `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai`, `LLM_API_KEY=AIza…`, `LLM_MODEL=gemini-3.5-flash-lite`, optional `LLM_EXTRA_BODY={"reasoning_effort":"low"}` | Key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). `gemini-2.5-flash` is deprecated and routes to 3.5 Flash-Lite. |
+| **Ollama** (local, free) | `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_API_KEY=ollama`, `LLM_MODEL=llama3.1` | Needs a tool-capable model and a machine fast enough for sub-second first tokens. |
+| **Claude** | `ANTHROPIC_API_KEY=sk-ant-…`, `CLAUDE_MODEL=claude-sonnet-4-6` | Uses the official SDK with prompt caching and structured scorecards. On your own machine `ant auth login` with `LLM_PROVIDER=anthropic` also works without a key. |
+| **None** | `MOCK_LLM=true` | Scripted stand-in for testing the Twilio plumbing. |
+
+Any other OpenAI-compatible provider (OpenRouter, Together, Mistral, Fireworks) works the same way. The engine is auto-detected from whichever credentials are present; `LLM_PROVIDER` forces it.
 
 ### Local
 
@@ -135,8 +149,10 @@ Set `PUBLIC_HOST` to the deployed hostname and point the Twilio number's voice w
 |---|---|---|
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | REST API and webhook signature validation | required for real calls |
 | `TWILIO_PHONE_NUMBER` | The line callers dial and texts come from (E.164) | required |
-| `ANTHROPIC_API_KEY` | Claude | required unless `MOCK_LLM=true` |
-| `CLAUDE_MODEL` | Model for voice turns and scorecards | `claude-sonnet-4-6` (`claude-haiku-4-5` for lowest latency) |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible provider (Groq, Gemini, Ollama, OpenRouter, …) | one model option required |
+| `LLM_EXTRA_BODY` | JSON merged into every OpenAI-compatible request | empty |
+| `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Claude via the official SDK | `claude-sonnet-4-6` (`claude-haiku-4-5` for lowest latency) |
+| `LLM_PROVIDER` | Force `anthropic`, `openai` or `mock` | auto-detected |
 | `PUBLIC_HOST` | Public hostname for TwiML/WebSocket URLs | request `Host` header |
 | `FOLLOWUP_CHANNEL` | `sms` or `whatsapp` (Twilio sandbox) | `sms` |
 | `ELEVENLABS_MODEL` | Suffix appended to voice ids | `flash_v2_5` |
@@ -154,7 +170,7 @@ src/
   index.ts                 server bootstrap
   config.ts                typed environment
   relay/                   ConversationRelay: protocol types, WebSocket handler, call session, conversation controller
-  ai/                      system prompt, Claude streaming engine, tools, scorecard, mock engine
+  ai/                      system prompt, Claude engine, OpenAI-compatible engine (Groq/Gemini/Ollama), tools, scorecard, mock engine
   scenarios/library.ts     cast, voices, scenarios, pressure guide
   twilio/                  TwiML builder, signature verification, REST gateway
   state/db.ts              SQLite store

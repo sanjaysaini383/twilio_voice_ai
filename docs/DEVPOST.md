@@ -37,7 +37,7 @@ Anyone with a conversation they are avoiding. Specifically: early-career enginee
 
 ## How we built it
 
-Node.js and TypeScript on Fastify. A ConversationRelay WebSocket handler feeds a per-call session object that owns the conversation history, the transcript, the behavioural signals and the socket. Claude is called with `messages.stream` and a manual tool loop so every turn can be aborted by a Twilio `interrupt` and every text delta can be forwarded before the message finishes. Nine tools run real side effects mid-call. SQLite (Node's built-in `node:sqlite`, no native build) stores callers, sessions, scorecards and scheduled callbacks. A scheduler turns due callbacks into outbound calls. The judge page streams the call over server-sent events, which is also how the demo video shows what is happening under the audio.
+Node.js and TypeScript on Fastify. A ConversationRelay WebSocket handler feeds a per-call session object that owns the conversation history, the transcript, the behavioural signals and the socket. The LLM is behind one small interface with two engines: Claude through the official SDK, and any OpenAI-compatible provider (we demo on Groq's free tier for its speed) through plain `fetch`. Both stream every token into TTS and run a manual tool loop so a Twilio `interrupt` can abort a turn mid-sentence. Nine tools run real side effects mid-call. SQLite (Node's built-in `node:sqlite`, no native build) stores callers, sessions, scorecards and scheduled callbacks. A scheduler turns due callbacks into outbound calls. The judge page streams the call over server-sent events, which is also how the demo video shows what is happening under the audio.
 
 ## Challenges
 
@@ -60,4 +60,4 @@ Speaker diarisation for two-person rehearsal on speakerphone, multilingual scene
 
 ## Built with
 
-Twilio ConversationRelay, Twilio Programmable Voice, Twilio Programmable Messaging, Twilio Lookup, Claude (Anthropic SDK), Node.js, TypeScript, Fastify, SQLite, ElevenLabs (via Twilio), Deepgram (via Twilio).
+Twilio ConversationRelay, Twilio Programmable Voice, Twilio Programmable Messaging, Twilio Lookup, Groq (Llama 3.3 70B) or Claude (Anthropic SDK), Node.js, TypeScript, Fastify, SQLite, ElevenLabs (via Twilio), Deepgram (via Twilio).
