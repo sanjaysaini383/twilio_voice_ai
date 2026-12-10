@@ -86,6 +86,9 @@ export class CallSession {
     this.phone = (outbound ? setup.to : setup.from) ?? "unknown";
     this.transport = transport;
 
+    // The Messages API requires the first turn to be a user turn; scripted openings are assistant turns,
+    // so the history starts with a one-line operator note describing how the call began.
+    this.messages.push({ role: "user", content: `[call connected: ${this.direction} call, mode ${this.customParameters.mode ?? "inbound"}]` });
     this.caller = deps.store.touchCaller(this.phone, setup.callerName ?? null);
     this.history = deps.store.recentSessionsForPhone(this.phone, 3);
     this.record = deps.store.createSession({ callSid: this.callSid, phone: this.phone, direction: this.direction });
@@ -217,10 +220,11 @@ export class CallSession {
 
   /** Called by the engine when generation was aborted mid-stream. */
   commitPartialAssistant(streamedSoFar: string): void {
-    const heard = (this.pendingInterruptUtterance ?? streamedSoFar).trim();
+    const reported = (this.pendingInterruptUtterance ?? "").trim();
+    const heard = reported || streamedSoFar.trim();
     this.pendingInterruptUtterance = null;
     this.cycleTokens = 0;
-    if (!heard && !streamedSoFar.trim()) return;
+    if (!heard) return;
     this.messages.push({ role: "assistant", content: heard + INTERRUPT_MARKER });
     this.recordAgentText(heard + " …");
   }
