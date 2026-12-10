@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pushback · rehearse the hard conversation before you have it</title>
+  <meta name="description" content="A phone call that pushes back. Pick who you're dreading, enter your number, and a counterpart picks up in their own voice." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/">Pushback</a>
+    <nav class="masthead-meta">
+      <span id="engine-badge" class="badge">connecting</span>
+      <span class="muted">Twilio Voice AI Hackathon · Track 2 · Voice-first NPC</span>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="lead">
+      <p class="kicker">No. 01 — A rehearsal line</p>
+      <h1>Rehearse the hard conversation <em>before</em> you have it.</h1>
+      <p class="dek">
+        A phone call that pushes back. Pick who you're dreading and a counterpart picks up in their own voice,
+        reacting to how you hesitate, ramble, or interrupt. Press <kbd>#</kbd> for a coaching timeout,
+        <kbd>*</kbd> to make it harder, say <em>“call me back in two minutes”</em> for round two.
+        A scorecard lands by text when you hang up. It remembers you next time.
+      </p>
+
+      <div class="dial-card">
+        <div>
+          <div class="dial-label">Dial the line</div>
+          <a id="inbound-number" class="dial-number" href="#">…</a>
+        </div>
+        <div class="dial-note">Or let it call you, below. Judges outside the US: use the form, no international fees.</div>
+      </div>
+
+      <form id="call-form" novalidate>
+        <div class="section-head"><span>Who are you dreading?</span><span class="rule"></span></div>
+        <fieldset id="scenario-list" class="scenarios" aria-label="Scenario"></fieldset>
+
+        <div class="section-head"><span>Where should we call?</span><span class="rule"></span></div>
+        <div class="field-row">
+          <label class="field grow">
+            <span>Your phone number</span>
+            <input id="phone" type="tel" inputmode="tel" placeholder="+14155550123" autocomplete="tel" required />
+          </label>
+          <label class="field small">
+            <span>Pressure</span>
+            <select id="pressure">
+              <option value="1">1 · gentle</option>
+              <option value="2" selected>2 · fair</option>
+              <option value="3">3 · realistic</option>
+              <option value="4">4 · hard</option>
+              <option value="5">5 · hostile</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <button id="call-button" type="submit">Call me now</button>
+          <p id="form-status" class="status" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <details class="howto">
+        <summary>During the call</summary>
+        <dl>
+          <dt><kbd>#</kbd></dt><dd>Timeout. Sam the coach cuts in with one observation and one line to try. Press again to go back in.</dd>
+          <dt><kbd>*</kbd></dt><dd>Make it harder. In the raise scene, Dana hands you to Victor the CFO. Different voice, fewer concessions.</dd>
+          <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Set the pressure level mid-call.</dd>
+          <dt><kbd>0</kbd></dt><dd>Wrap up and get your scorecard.</dd>
+          <dt>Say</dt><dd>“text me that line”, “call me back in two minutes”, “my name is …”, “I’m done”.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <aside class="line">
+      <div class="line-head">
+        <span class="line-title">Live line</span>
+        <span id="line-status" class="line-status">Waiting for a call</span>
+      </div>
+      <ol id="transcript" class="transcript" aria-live="polite"></ol>
+      <section id="scorecard" class="scorecard hidden" aria-live="polite"></section>
+      <p class="line-foot muted">Streams over server-sent events as the call happens: every spoken turn, barge-in, voice switch and tool call.</p>
+    </aside>
+  </main>
+
+  <footer class="colophon">
+    <span>Built on Twilio ConversationRelay, Claude, and SQLite.</span>
+    <span><a href="https://github.com/sanjaysaini383/twilio_voice_ai">Source</a> · MIT licence · <a href="/healthz">health</a></span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
