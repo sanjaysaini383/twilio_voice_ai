@@ -38,13 +38,13 @@ export class Conversation {
       const pressure = clampPressure(params.pressure, mode === "callback" ? Math.min(5, (session.history[0]?.scorecard?.next_pressure ?? 3)) : 2);
       const intro =
         mode === "callback"
-          ? `Hey ${name}it's Jules from Pushback, calling you back for round two of ${scenario.title.toLowerCase()}. ` +
+          ? `Hey ${name}it's Jules from Pushback, calling you back for round two of ${scenario.spoken}. ` +
             (session.history[0]?.scorecard?.weak_spots?.[0]
               ? `Last time: ${session.history[0].scorecard.weak_spots[0]} Let's fix that. `
               : "") +
             `Press pound any time for a coaching timeout. Here's ${scenario.counterpart.name}.`
-          : `Hi ${name}this is Jules from Pushback. You're about to rehearse ${scenario.title.toLowerCase()}. ` +
-            `${scenario.counterpart.name}, ${scenario.counterpart.role}, is on the line. Press pound any time for a coaching timeout, star to make it harder. Here ${scenario.counterpart.name === "Mum" || scenario.counterpart.name === "Dana" || scenario.counterpart.name === "Priya" ? "she" : "he"} is.`;
+          : `Hi ${name}this is Jules from Pushback. You're about to rehearse ${scenario.spoken}. ` +
+            `${scenario.counterpart.name}, ${scenario.counterpart.role}, is on the line. Press pound any time for a coaching timeout, star to make it harder. Here ${scenario.counterpart.pronoun} ${scenario.counterpart.pronoun === "they" ? "are" : "is"}.`;
       session.speakScripted(intro, { interruptible: false });
       session.startScene(scenario, scenario.counterpart, pressure);
       session.speakScripted(scenario.counterpart.opening);
@@ -54,7 +54,8 @@ export class Conversation {
 
     const back = session.caller.call_count > 1 ? `Welcome back${session.caller.name ? `, ${session.caller.name}` : ""}. ` : "";
     const last = session.history[0];
-    const reminder = last?.scenario_title ? `Last time we did ${last.scenario_title.toLowerCase()}. Same again, or something new? ` : "";
+    const lastScenario = getScenario(last?.scenario_id);
+    const reminder = lastScenario ? `Last time we worked on ${lastScenario.spoken}. Same again, or something new? ` : "";
     const opening =
       `${back}Hey, it's Jules from Pushback. ${reminder}` +
       (reminder ? "" : "Which conversation are you dreading? A raise, a landlord, an angry customer, an investor, your mum. Or describe your own.");

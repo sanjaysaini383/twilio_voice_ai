@@ -29,7 +29,9 @@ export type VoiceKey = keyof typeof VOICES;
 
 export interface Counterpart {
   name: string;
+  /** Written from the caller's point of view, e.g. "your manager", "a furious customer". */
   role: string;
+  pronoun: "she" | "he" | "they";
   voice: VoiceKey;
   /** One paragraph of who they are and what they want. */
   brief: string;
@@ -40,6 +42,8 @@ export interface Counterpart {
 export interface Scenario {
   id: string;
   title: string;
+  /** Gerund form for scripted lines: "You're about to rehearse asking for a raise." */
+  spoken: string;
   tagline: string;
   /** What the caller is trying to achieve. */
   callerGoal: string;
@@ -55,6 +59,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "raise",
     title: "Ask for a raise",
+    spoken: "asking for a raise",
     tagline: "Your manager has five minutes and a budget freeze.",
     callerGoal: "Get a clear commitment to a raise, or a dated path to one, without caving at the first no.",
     situation:
@@ -62,7 +67,8 @@ export const SCENARIOS: Scenario[] = [
       "Dana likes the caller but will not volunteer money. Dana has the authority to approve up to eight percent and will escalate anything above that to the CFO.",
     counterpart: {
       name: "Dana",
-      role: "the caller's manager",
+      role: "your manager",
+      pronoun: "she",
       voice: "manager",
       brief:
         "Dana Whitfield, engineering manager. Sharp, fair, perpetually short on time. Opens friendly, then tests whether the caller has a number, " +
@@ -73,6 +79,7 @@ export const SCENARIOS: Scenario[] = [
     escalation: {
       name: "Victor",
       role: "the CFO",
+      pronoun: "he",
       voice: "cfo",
       brief:
         "Victor Alcantara, CFO. Polite, glacial, numbers only. Does not care how hard the caller works; cares about market rate, replacement cost, and precedent. " +
@@ -86,6 +93,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "landlord",
     title: "Push back on a rent increase",
+    spoken: "pushing back on a rent increase",
     tagline: "Frank wants eighteen percent more. You want to stay.",
     callerGoal: "Negotiate the increase down or win concessions, while keeping the relationship workable.",
     situation:
@@ -93,7 +101,8 @@ export const SCENARIOS: Scenario[] = [
       "The caller has been a reliable tenant for three years. There are two unresolved repair requests. Frank would rather keep a good tenant than find a new one, but will not admit that.",
     counterpart: {
       name: "Frank",
-      role: "the landlord",
+      role: "your landlord",
+      pronoun: "he",
       voice: "landlord",
       brief:
         "Frank Doyle, owns four units, does his own repairs badly. Gruff but not cruel. Leads with 'everyone's rents went up', 'my costs went up', 'I could get more from a new tenant'. " +
@@ -106,6 +115,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "customer",
     title: "Calm an angry customer",
+    spoken: "calming an angry customer",
     tagline: "You are the support rep. Mr. Reyes has been on hold for forty minutes.",
     callerGoal: "De-escalate, take ownership, and get Mr. Reyes to agree to a concrete next step without promising what the caller cannot deliver.",
     situation:
@@ -114,6 +124,7 @@ export const SCENARIOS: Scenario[] = [
     counterpart: {
       name: "Mr. Reyes",
       role: "a furious customer",
+      pronoun: "he",
       voice: "customer",
       brief:
         "Mateo Reyes, small business owner whose machine is down because of the missing part. Loud, fast, interrupts, repeats 'third time'. " +
@@ -127,6 +138,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "pitch",
     title: "Pitch a sceptical investor",
+    spoken: "pitching a sceptical investor",
     tagline: "Priya has heard four of these today. Make her lean in.",
     callerGoal: "Deliver a tight pitch, survive three hard questions, and secure a follow-up meeting.",
     situation:
@@ -135,6 +147,7 @@ export const SCENARIOS: Scenario[] = [
     counterpart: {
       name: "Priya",
       role: "a seed investor",
+      pronoun: "she",
       voice: "investor",
       brief:
         "Priya Raman, general partner. Dry, amused, allergic to buzzwords. Interrupts vague claims with 'who pays you'. " +
@@ -147,6 +160,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "roommate",
     title: "Ask your roommate to move out",
+    spoken: "asking your roommate to move out",
     tagline: "Taylor is nice, broke, and three months behind.",
     callerGoal: "Set a firm move-out date with kindness and without being guilted into another extension.",
     situation:
@@ -154,7 +168,8 @@ export const SCENARIOS: Scenario[] = [
       "The caller has covered the shortfall and cannot keep doing it. The lease is in the caller's name.",
     counterpart: {
       name: "Taylor",
-      role: "the caller's roommate and friend",
+      role: "your roommate and friend",
+      pronoun: "they",
       voice: "roommate",
       brief:
         "Taylor Brooks, freelance illustrator, chronically optimistic about money that is 'coming next week'. Not malicious; genuinely struggling. " +
@@ -167,6 +182,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "parent",
     title: "Tell your mum you're moving abroad",
+    spoken: "telling your mum you're moving abroad",
     tagline: "She has already cried once this week.",
     callerGoal: "Share the decision as final, listen without retreating, and leave her feeling included rather than abandoned.",
     situation:
@@ -174,7 +190,8 @@ export const SCENARIOS: Scenario[] = [
       "She will try bargaining, guilt, and practical objections. The decision is made; the caller's job is to hold it with love.",
     counterpart: {
       name: "Mum",
-      role: "the caller's mother",
+      role: "your mother",
+      pronoun: "she",
       voice: "parent",
       brief:
         "Warm, quick to worry, proud of the caller. Bargains ('what about next year'), guilt trips lightly without meaning to, raises practical worries about her own health and the house. " +
@@ -203,12 +220,14 @@ export function buildCustomScenario(input: {
   return {
     id: CUSTOM_SCENARIO_ID,
     title: `Talk to ${name}`,
+    spoken: `talking to ${name}`,
     tagline: input.counterpartRole,
     callerGoal: input.callerGoal,
     situation: input.situation,
     counterpart: {
       name,
       role: input.counterpartRole,
+      pronoun: "they",
       voice: "custom",
       brief: `${name}, ${input.counterpartRole}. Behaves as a real person in this situation would: has their own interests, pushes back with plausible objections, and gives ground only when the caller earns it.`,
       opening: "",

@@ -22,11 +22,20 @@ const PUSHBACK_LINES = [
   "Short version. What exactly do you want from me today?",
 ];
 
+/** Most recent caller utterance or operator note: what the engine should react to. */
 function lastCallerText(session: CallSession): string {
   for (let i = session.transcript.length - 1; i >= 0; i--) {
     const t = session.transcript[i]!;
+    if (t.role === "caller" || t.role === "system") return t.text;
+  }
+  return "";
+}
+
+/** Most recent thing the caller actually said, for quoting back. */
+function lastCallerSpeech(session: CallSession): string {
+  for (let i = session.transcript.length - 1; i >= 0; i--) {
+    const t = session.transcript[i]!;
     if (t.role === "caller") return t.text;
-    if (t.role === "system") return t.text;
   }
   return "";
 }
@@ -105,7 +114,8 @@ export class MockVoiceEngine implements VoiceEngine {
     // scene mode
     if (/dtmf pound|\b(stop|pause|time ?out|help|how am i doing)\b/i.test(text)) {
       await this.tool(session, hooks, "coach_timeout", {});
-      return say(`${VOICES.coach.label} here. You said "${text.split(" ").slice(0, 6).join(" ")}" and then trailed off. Lead with the number next time. Ready to go back in?`);
+      const quote = lastCallerSpeech(session).split(" ").slice(0, 6).join(" ");
+      return say(`${VOICES.coach.label} here. You said "${quote}" and then trailed off. Lead with the number next time. Ready to go back in?`);
     }
     if (/dtmf star|\b(escalat|tougher|harder|boss|cfo)\b/i.test(text)) {
       const result = await this.tool(session, hooks, "escalate_counterpart", {});
