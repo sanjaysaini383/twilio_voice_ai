@@ -8,6 +8,7 @@ import websocket from "@fastify/websocket";
 import { ClaudeVoiceEngine } from "./ai/claude.js";
 import type { VoiceEngine } from "./ai/engine.js";
 import { MockVoiceEngine } from "./ai/mock.js";
+import { OpenAICompatibleEngine } from "./ai/openai-compatible.js";
 import { loadConfig } from "./config.js";
 import { logger } from "./logger.js";
 import { registerRelayRoute } from "./relay/handler.js";
@@ -20,16 +21,31 @@ import { registerWebRoutes } from "./web/routes.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+function buildEngine(config: ReturnType<typeof loadConfig>): VoiceEngine {
+  switch (config.engineProvider) {
+    case "anthropic":
+      // With no key the SDK resolves ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile on its own.
+      return new ClaudeVoiceEngine(config.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: config.ANTHROPIC_API_KEY }) : new Anthropic(), config.CLAUDE_MODEL);
+    case "openai":
+      return new OpenAICompatibleEngine({
+        baseUrl: config.LLM_BASE_URL!,
+        apiKey: config.LLM_API_KEY,
+        model: config.LLM_MODEL ?? "llama-3.3-70b-versatile",
+        extraBody: config.llmExtraBody,
+      });
+    default:
+      return new MockVoiceEngine();
+  }
+}
+
 async function main(): Promise<void> {
   const config = loadConfig();
   const store = new Store(config.DATABASE_PATH);
   const bus = new EventBus();
   const gateway = new TwilioGateway(config);
-  const engine: VoiceEngine = config.mockLlm
-    ? new MockVoiceEngine()
-    : new ClaudeVoiceEngine(new Anthropic({ apiKey: config.ANTHROPIC_API_KEY }), config.CLAUDE_MODEL);
+  const engine: VoiceEngine = buildEngine(config);
 
-  if (config.mockLlm) logger.warn("MOCK_LLM active (no ANTHROPIC_API_KEY or MOCK_LLM=true): a scripted engine is standing in for Claude");
+  if (config.mockLlm) logger.warn("No model credentials found (or MOCK_LLM=true): a scripted engine is standing in. Set ANTHROPIC_API_KEY or LLM_BASE_URL + LLM_API_KEY.");
   if (!gateway.enabled) logger.warn("Twilio credentials missing: outbound calls and texts run in dry-run mode");
   if (config.SKIP_TWILIO_SIGNATURE_VALIDATION) logger.warn("SKIP_TWILIO_SIGNATURE_VALIDATION=true: webhooks and the relay socket accept unsigned requests");
 

@@ -22,6 +22,13 @@ const EnvSchema = z.object({
   CLAUDE_MODEL: z.string().default("claude-sonnet-4-6"),
   MOCK_LLM: bool,
 
+  // Any OpenAI-compatible chat completions provider (Groq, Gemini, OpenRouter, Ollama, ...)
+  LLM_PROVIDER: z.enum(["anthropic", "openai", "mock", ""]).default(""),
+  LLM_BASE_URL: z.string().trim().optional().transform((v) => (v ? v.replace(/\/+$/, "") : undefined)),
+  LLM_API_KEY: z.string().trim().optional(),
+  LLM_MODEL: z.string().trim().optional(),
+  LLM_EXTRA_BODY: z.string().trim().optional(),
+
   ELEVENLABS_MODEL: z.string().default("flash_v2_5"),
 
   DATABASE_PATH: z.string().default("./data/pushback.db"),
@@ -32,10 +39,16 @@ const EnvSchema = z.object({
 
 export type Env = z.infer<typeof EnvSchema>;
 
+export type EngineProvider = "anthropic" | "openai" | "mock";
+
 export interface AppConfig extends Env {
   twilioConfigured: boolean;
-  /** True when no Anthropic key is present or MOCK_LLM=true: a scripted engine stands in for Claude. */
+  /** Which conversational engine runs the call. Resolved from LLM_PROVIDER, else from whichever credentials are present. */
+  engineProvider: EngineProvider;
+  /** True when a scripted engine stands in for a real model. */
   mockLlm: boolean;
+  /** Parsed LLM_EXTRA_BODY, merged into every OpenAI-compatible request (e.g. {"reasoning_effort":"none"}). */
+  llmExtraBody: Record<string, unknown>;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -49,6 +62,31 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const twilioConfigured = Boolean(
     !placeholderSid && e.TWILIO_AUTH_TOKEN && e.TWILIO_AUTH_TOKEN !== "your_auth_token" && e.TWILIO_PHONE_NUMBER,
   );
-  const hasKey = Boolean(e.ANTHROPIC_API_KEY && !e.ANTHROPIC_API_KEY.endsWith("..."));
-  return { ...e, twilioConfigured, mockLlm: e.MOCK_LLM || !hasKey };
+  const hasAnthropicKey = Boolean(e.ANTHROPIC_API_KEY && !e.ANTHROPIC_API_KEY.endsWith("..."));
+  const hasOpenAiCompatible = Boolean(e.LLM_BASE_URL || e.LLM_API_KEY);
+
+  let engineProvider: EngineProvider;
+  if (e.MOCK_LLM || e.LLM_PROVIDER === "mock") engineProvider = "mock";
+  else if (e.LLM_PROVIDER === "anthropic") engineProvider = "anthropic";
+  else if (e.LLM_PROVIDER === "openai") engineProvider = "openai";
+  else if (hasAnthropicKey) engineProvider = "anthropic";
+  else if (hasOpenAiCompatible) engineProvider = "openai";
+  else engineProvider = "mock";
+
+  if (engineProvider === "openai" && !e.LLM_BASE_URL) {
+    throw new Error("LLM_PROVIDER=openai needs LLM_BASE_URL (e.g. https://api.groq.com/openai/v1)");
+  }
+
+  let llmExtraBody: Record<string, unknown> = {};
+  if (e.LLM_EXTRA_BODY) {
+    try {
+      const parsed = JSON.parse(e.LLM_EXTRA_BODY) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) llmExtraBody = parsed as Record<string, unknown>;
+      else throw new Error("not an object");
+    } catch (err) {
+      throw new Error(`LLM_EXTRA_BODY must be a JSON object: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  return { ...e, twilioConfigured, engineProvider, mockLlm: engineProvider === "mock", llmExtraBody };
 }
