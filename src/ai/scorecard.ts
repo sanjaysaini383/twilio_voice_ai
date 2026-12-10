@@ -22,13 +22,13 @@ function transcriptText(session: CallSession): string {
     .join("\n");
 }
 
-const SCORECARD_SYSTEM =
+export const SCORECARD_SYSTEM =
   "You are a blunt, kind communication coach reviewing a transcript of a rehearsed difficult conversation. " +
   "Score the CALLER only. Reward specific asks, calm under pushback, holding a boundary, and naming the other person's interest. " +
   "Penalise apologising, vagueness, caving at the first objection, rambling, and promising things they cannot deliver. " +
   "Quote the caller's actual words. Write for a text message: plain, short, no markdown.";
 
-function buildUserPrompt(session: CallSession): string {
+export function buildScorecardUserPrompt(session: CallSession): string {
   const s = session.signals;
   const avgDelay = s.callerTurns ? (s.totalResponseDelayMs / s.callerTurns / 1000).toFixed(1) : "0";
   return [
@@ -62,7 +62,7 @@ export function heuristicScorecard(session: CallSession): Scorecard {
 }
 
 export async function generateScorecard(client: Anthropic, model: string, session: CallSession): Promise<Scorecard> {
-  const userPrompt = buildUserPrompt(session);
+  const userPrompt = buildScorecardUserPrompt(session);
   try {
     const response = await client.messages.parse({
       model,
