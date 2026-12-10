@@ -41,3 +41,18 @@ export function verifyTwilioSignature(
   const ok = candidates.some((u) => twilio.validateRequest(config.TWILIO_AUTH_TOKEN!, signature, u, params));
   return ok ? { ok: true } : { ok: false, reason: `signature mismatch for ${url}` };
 }
+
+// ---- host tracking for out-of-request work (the callback scheduler) --------------
+
+let lastSeenHost: string | null = null;
+
+/** Remember the public host from any inbound request so background jobs can build absolute URLs. */
+export function rememberHost(config: Pick<AppConfig, "PUBLIC_HOST">, req: FastifyRequest): void {
+  const host = publicHost(config, req);
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) lastSeenHost = host;
+}
+
+export function resolvePublicBaseUrl(config: Pick<AppConfig, "PUBLIC_HOST">): string | null {
+  const host = config.PUBLIC_HOST ?? lastSeenHost;
+  return host ? `https://${host}` : null;
+}
